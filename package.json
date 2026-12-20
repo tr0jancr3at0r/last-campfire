@@ -1,0 +1,15 @@
+{
+  "name": "last-campfire",
+  "version": "1.0.0",
+  "description": "Последний костёр: оборона лагеря в реальном времени, сайт с регистрацией и базой данных SQLite",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --no-warnings server.js",
+    "reset-db": "node --no-warnings -e \"require('fs').rmSync('data/camp.db',{force:true});console.log('База удалена, при запуске создастся заново')\""
+  },
+  "engines": { "node": ">=22.13" },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "express": "^4.21.2"
+  }
+}

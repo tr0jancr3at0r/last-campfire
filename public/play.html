@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Последний костёр — игра</title>
+  <meta name="theme-color" content="#0b0716">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/fonts.css">
+  <link rel="stylesheet" href="/css/play.css">
+  <link rel="stylesheet" href="/css/settings.css">
+</head>
+<body>
+  <div class="layout">
+    <div class="stage" id="stage">
+      <div class="viewport" id="viewport">
+        <canvas id="game" width="960" height="540"></canvas>
+
+        <div class="hud-top">
+          <div class="hud-box wave-box">
+            <div class="wave-num"><i data-icon="wave" data-size="18"></i><span id="waveText">Подготовка</span></div>
+            <div class="wave-sub" id="waveSub">Враги близко…</div>
+            <div class="cycle" id="cycle" hidden><i id="cycleBar"></i></div>
+            <div class="weather" id="weatherLbl"></div>
+            <div class="chal-badge" id="chalBadge" hidden></div>
+            <button class="next-wave" id="nextWaveBtn">Начать сейчас <kbd>Пробел</kbd></button>
+          </div>
+          <div class="hud-center">
+            <div class="hud-box base-box">
+              <div class="bar-label"><span><i data-icon="campfire" data-size="16"></i> Лагерь</span><span id="baseText">400 / 400</span></div>
+              <div class="bar"><i class="fill base" id="baseBar"></i></div>
+            </div>
+            <div class="hud-box boss-box" id="bossBox" hidden>
+              <img src="/img/face-monster.png" alt="" id="bossImg">
+              <span class="boss-ico" id="bossIco" hidden><i data-icon="skull" data-size="22"></i></span>
+              <div style="flex:1">
+                <div class="bar-label"><span class="boss-name" id="bossName">Монстр «Заражённый»</span><span id="bossText"></span></div>
+                <div class="bar boss"><i class="fill boss" id="bossBar"></i></div>
+              </div>
+            </div>
+          </div>
+          <div class="hud-right">
+            <button class="hud-box chip btn-icon shop-toggle" id="shopToggle" title="Снабжение"><i data-icon="coin" data-size="16"></i><span>Магазин</span></button>
+            <div class="hud-box chip res-chip" id="resBox" hidden title="Дерево и камень"><span><i data-icon="wood" data-size="17"></i><b id="wood">0</b></span><span><i data-icon="stone" data-size="17"></i><b id="stone">0</b></span></div>
+            <div class="hud-box chip"><i data-icon="coin" data-size="18"></i><b id="money">0</b></div>
+            <div class="hud-box chip"><i data-icon="skull" data-size="18"></i><b id="kills">0</b></div>
+            <button class="hud-box chip btn-icon" id="buildBtn" hidden title="Стройка (B)"><i data-icon="hammer" data-size="17"></i></button>
+            <button class="hud-box chip btn-icon" id="mapBtn" title="Карта (M)"><i data-icon="map" data-size="17"></i></button>
+            <button class="hud-box chip btn-icon" id="settingsBtn" title="Настройки"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+            <button class="hud-box chip btn-icon" id="pauseBtn" title="Пауза (Esc)"><i data-icon="pause" data-size="16"></i></button>
+          </div>
+        </div>
+
+        <div class="hud-bottom">
+          <div class="hud-box hero-box">
+            <img id="heroPortrait" alt="">
+            <div class="hero-bars">
+              <div class="bar-label"><span id="heroName">Герой</span><span id="heroHpText"></span></div>
+              <div class="bar"><i class="fill hp" id="heroHpBar"></i></div>
+              <div class="bar mana"><i class="fill mana" id="heroManaBar"></i></div>
+              <div class="bar-label small"><span>Мана</span><span id="heroManaText"></span></div>
+            </div>
+          </div>
+          <div class="spells" id="spells"></div>
+          <div class="mods" id="mods"></div>
+        </div>
+
+        <div class="joy" id="joy"><div class="joy-knob" id="joyKnob"></div></div>
+        <div class="announce" id="announce"></div>
+        <div class="radar hud-box" id="radarBox" title="Открыть карту (M)"><canvas id="radar" width="320" height="180"></canvas><span class="radar-lbl">Радар · M</span></div>
+        <div class="build-bar" id="buildBar" hidden>
+          <div class="build-items" id="buildItems"></div>
+          <button class="build-close" id="buildClose">Готово</button>
+        </div>
+        <button class="act-btn" id="actBtn" hidden><i data-icon="hand" data-size="26"></i><span id="actLbl">Добыть</span></button>
+        <div class="tut" id="tut" hidden>
+          <div class="tut-step" id="tutStep"></div>
+          <div class="tut-title" id="tutTitle"></div>
+          <div class="tut-text" id="tutText"></div>
+          <div class="tut-bar" id="tutBarWrap"><i id="tutBar"></i></div>
+          <div class="tut-actions"><button class="tut-skip" id="tutSkip">Пропустить обучение</button><button class="tut-next" id="tutNext" hidden></button></div>
+        </div>
+        <div class="fps" id="fps" hidden></div>
+        <div class="saved" id="saved">Прогресс сохранён</div>
+        <div class="respawn" id="respawn" hidden>Герой без сознания… <b id="respawnT"></b></div>
+      </div>
+    </div>
+
+    <aside class="shop">
+      <div class="shop-head">
+        <div class="shop-title">Снабжение</div>
+        <button class="shop-close" id="shopClose" aria-label="Закрыть">✕</button>
+        <div class="shop-money"><i data-icon="coin" data-size="18"></i><b id="money2">0</b></div>
+      </div>
+      <div class="shop-tabs">
+        <button class="stab active" data-tab="squad"><i data-icon="users" data-size="16"></i> Отряд</button>
+        <button class="stab" data-tab="base"><i data-icon="tower" data-size="16"></i> База</button>
+      </div>
+      <div class="shop-list" id="tab-squad"></div>
+      <div class="shop-list" id="tab-base" hidden></div>
+      <div class="shop-foot">
+        <span><kbd>WASD</kbd> бег</span><span><kbd>ЛКМ</kbd> огонь</span><span><kbd>1–4</kbd> магия</span>
+      </div>
+    </aside>
+  </div>
+
+  <div class="modal" id="pauseModal">
+    <div class="modal-box">
+      <h2>Пауза</h2>
+      <p class="pause-note">Прогресс автоматически сохраняется после каждой волны. Если выйти, результат засчитается.</p>
+      <div class="controls">
+        <div><kbd>W A S D</kbd> / стрелки — движение</div>
+        <div><kbd>ЛКМ</kbd> — стрелять в курсор (иначе герой бьёт сам)</div>
+        <div><kbd>1</kbd> или <kbd>ПКМ</kbd> Огненный шар в курсор · <kbd>2</kbd> Ледяная нова</div>
+        <div><kbd>3</kbd> Цепная молния · <kbd>4</kbd> Исцеление</div>
+        <div><kbd>Пробел</kbd> — начать волну раньше (+бонус)</div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn ghost" id="pauseSettings">Настройки</button>
+        <button class="btn ghost" id="exitBtn">Завершить и выйти</button>
+        <button class="btn gold" id="resumeBtn">Продолжить</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="upgradeModal">
+    <div class="upg-box">
+      <div class="upg-title" id="upgTitle">Волна отбита! Выбери улучшение</div>
+      <div class="upg-sub">Действует до конца игры · клавиши 1–3</div>
+      <div class="upg-cards" id="upgCards"></div>
+    </div>
+  </div>
+
+  <div class="modal" id="confirmModal">
+    <div class="modal-box confirm-box">
+      <div class="confirm-ico">!</div>
+      <h2>Точно выйти?</h2>
+      <p class="confirm-text" id="confirmText"></p>
+      <div class="modal-actions">
+        <button class="btn ghost" id="confirmNo">Остаться</button>
+        <button class="btn danger" id="confirmYes">Да, выйти</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="overModal">
+    <div class="modal-box">
+      <div class="over-kicker" id="overKicker">Лагерь пал</div>
+      <h2 id="overTitle">Волна 1</h2>
+      <div class="over-stats" id="overStats"></div>
+      <div class="over-trophies" id="overTrophies"></div>
+      <div class="over-ach" id="overAch"></div>
+      <div class="modal-actions">
+        <a class="btn ghost" href="/game">В лагерь</a>
+        <button class="btn gold" onclick="location.reload()">Ещё раз</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal map-modal" id="mapModal">
+    <div class="map-box">
+      <div class="map-head"><div class="map-title"><i data-icon="map" data-size="22"></i> Карта</div><div class="map-info" id="mapInfo"></div><button class="map-close" id="mapClose" aria-label="Закрыть">✕</button></div>
+      <canvas id="bigmap" width="1280" height="720"></canvas>
+      <div class="map-legend">
+        <span><i class="lg me"></i>Ты</span><span><i class="lg camp"></i>Лагерь</span><span><i class="lg ally"></i>Отряд</span><span><i class="lg foe"></i>Заражённые</span>
+        <span><i class="lg chest"></i>Сундук / ящик</span><span class="sv-only"><i class="lg tree"></i>Деревья</span><span class="sv-only"><i class="lg rock"></i>Камни</span><span class="sv-only"><i class="lg build"></i>Постройки</span>
+        <span class="map-hint"><kbd>M</kbd> или <kbd>Esc</kbd> — закрыть</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="loading" id="loading">Разжигаем костёр…</div>
+  <div class="shop-backdrop" id="shopBackdrop"></div>
+  <div class="rotate" id="rotate">
+    <svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="#ffd98a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/><path d="M20 9a8 8 0 0 1 0 6M4 15a8 8 0 0 1 0-6"/></svg>
+    <div class="rot-title">Поверни телефон</div>
+    <div class="rot-sub">Игра рассчитана на горизонтальный экран</div>
+    <button class="btn gold" id="rotateBtn">Во весь экран</button>
+  </div>
+
+  <script src="/js/icons.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/audio.js"></script>
+  <script src="/js/settings.js"></script>
+  <script src="/js/play-gfx.js"></script>
+  <script src="/js/play-survival.js"></script>
+  <script src="/js/play-tutorial.js"></script>
+  <script src="/js/play.js"></script>
+</body>
+</html>
