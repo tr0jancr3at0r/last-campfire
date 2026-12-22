@@ -486,7 +486,7 @@ const Surv = (() => {
     if (v.hint && !v.build.on && !IS_TOUCH) {
       const a = v.hint, txt = a.kind === 'chest' ? 'открыть' : a.kind === 'tree' ? 'рубить' : 'добыть камень';
       const x = a.o.x, y = a.o.y - (a.kind === 'tree' ? GFX.resourceHeight(a.o) + 6 : a.kind === 'chest' ? 48 : 40);
-      ctx.font = '700 12px "Russo One", sans-serif'; ctx.textAlign = 'center';
+      ctx.font = '700 16px "Handjet", sans-serif'; ctx.textAlign = 'center';
       const w = ctx.measureText('E  ' + txt).width + 16;
       ctx.fillStyle = 'rgba(10,6,20,.78)'; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 14, w, 20, 6); ctx.fill();
       ctx.fillStyle = '#fde68a'; ctx.fillText('E', x - w / 2 + 12, y + 0.5); ctx.fillStyle = '#efe9fb'; ctx.fillText(txt, x + 8, y + 0.5);

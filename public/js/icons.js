@@ -47,3 +47,12 @@ function hydrateIcons(root = document) {
     el.outerHTML = icon(el.dataset.icon, Number(el.dataset.size) || 20, el.className || '');
   });
 }
+
+const PIX = { coin: [0, 0], heart: [1, 0], mana: [2, 0], fire: [3, 0], frost: [4, 0], bolt: [5, 0], heal: [6, 0], skull: [7, 0], shield: [8, 0], wall: [9, 0], tower: [10, 0], wrench: [11, 0], generator: [0, 1], trophy: [1, 1], wave: [2, 1], sword: [3, 1], clock: [4, 1], users: [5, 1], star: [6, 1], logout: [7, 1], download: [8, 1], play: [9, 1], pause: [10, 1], lock: [11, 1], smoke: [0, 2], strike: [1, 2], pan: [2, 2], paw: [3, 2], turret: [4, 2], campfire: [5, 2], bow: [6, 2], wood: [7, 2], stone: [8, 2], chest: [9, 2], map: [10, 2], hammer: [11, 2], hand: [0, 3], sun: [1, 3], moon: [2, 3], gear: [3, 3], note: [4, 3], mute: [5, 3], close: [6, 3], check: [7, 3], book: [8, 3], user: [9, 3], eye: [10, 3] };
+function pix(name, k = 2) {
+  const [x, y] = PIX[name] || PIX.star;
+  return `<i class="pix" style="--x:${x};--y:${y};--k:${k}" aria-hidden="true"></i>`;
+}
+function hydratePix(root = document) {
+  root.querySelectorAll('[data-pix]').forEach(el => { el.outerHTML = pix(el.dataset.pix, Number(el.dataset.k) || 2); });
+}

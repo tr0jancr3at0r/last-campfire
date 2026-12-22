@@ -22,37 +22,19 @@ function toast(text, type = '') {
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-function startEmbers(canvas, count = 70) {
-  if (!canvas || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const ctx = canvas.getContext('2d');
-  let w, h, dpr;
-  const resize = () => {
-    dpr = Math.min(devicePixelRatio || 1, 2);
-    w = canvas.width = innerWidth * dpr; h = canvas.height = innerHeight * dpr;
-    canvas.style.width = innerWidth + 'px'; canvas.style.height = innerHeight + 'px';
-  };
-  resize(); addEventListener('resize', resize);
-  const make = (initial) => ({
-    x: Math.random() * w, y: initial ? Math.random() * h : h + 20,
-    r: (Math.random() * 1.8 + 0.4) * dpr, vy: (Math.random() * 0.5 + 0.2) * dpr,
-    vx: (Math.random() - 0.5) * 0.3 * dpr, life: Math.random() * Math.PI * 2,
-    hue: Math.random() < 0.75 ? 35 + Math.random() * 15 : 270,
-  });
-  const ps = Array.from({ length: count }, () => make(true));
-  (function loop() {
-    ctx.clearRect(0, 0, w, h);
-    for (const p of ps) {
-      p.y -= p.vy; p.life += 0.02; p.x += p.vx + Math.sin(p.life) * 0.25 * dpr;
-      if (p.y < -20) Object.assign(p, make(false));
-      const a = 0.35 + Math.sin(p.life * 2) * 0.25;
-      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 4);
-      g.addColorStop(0, `hsla(${p.hue}, 95%, 70%, ${a})`);
-      g.addColorStop(1, `hsla(${p.hue}, 95%, 60%, 0)`);
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 4, 0, Math.PI * 2); ctx.fill();
-    }
-    requestAnimationFrame(loop);
-  })();
-}
+const plural = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? b : c;
+const waves = n => `${n} ${plural(n, 'волна', 'волны', 'волн')}`;
+const nights = n => `${n} ${plural(n, 'ночь', 'ночи', 'ночей')}`;
+const WHO = { kirill: 'Курящий. Разведчик и стрелок', andrey: 'Горничная. Медик и повар', maksim: 'Техник и инженер', deni: 'Оператор. Связист и маг', pes: 'Компаньон' };
+const GEN = { kirill: 'Кирилла', andrey: 'Андрея', maksim: 'Максима', deni: 'Дени' };
+const num = n => Number(n).toLocaleString('ru');
+
+document.addEventListener('keydown', e => {
+  const tab = e.target.closest?.('[role=tablist] [role=tab]'), d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  if (!tab || !d) return;
+  const all = [...tab.closest('[role=tablist]').querySelectorAll('[role=tab]')], next = all[(all.indexOf(tab) + d + all.length) % all.length];
+  e.preventDefault(); next.focus(); next.click();
+});
 
 let deferredInstall = null;
 if ('serviceWorker' in navigator) {

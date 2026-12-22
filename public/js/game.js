@@ -1,96 +1,123 @@
-hydrateIcons();
-startEmbers(document.getElementById('embers'), 40);
+hydratePix();
 const $ = id => document.getElementById(id);
-const SKILL_ICON = { kirill: 'smoke', deni: 'strike', andrey: 'pan', maksim: 'turret', pes: 'paw' };
 const PERK_ICON = { vitality: 'heart', mana: 'mana', supplies: 'coin', walls: 'wall', power: 'fire' };
-let P, CFG, pickKey, LB = 'defense', CHL = null, CHL_OFF = 0;
-const plural = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? b : c;
+let P, CFG, QUESTS = [], CHL = null, CHL_OFF = 0, LB = 'defense', pickKey, camp, podium;
 
 (async function init() {
   try {
     const [me, cfg] = await Promise.all([api('/api/runs/close-open', {}), api('/api/config')]);
     P = me.profile; CFG = cfg;
   } catch (e) { if (e.status === 401) return location.replace('/'); return toast(e.message, 'error'); }
-  renderProfile(); renderPerks(); renderSquad(); renderBestiary(); loadBoard(); loadHistory(); loadDaily(); loadAchievements(); loadChallenge(); drawSurvArt();
+  const order = ['kirill', 'andrey', 'maksim', 'deni', 'pes']; CFG.characters.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
+  renderProfile(); renderPerks(); renderSquad(); renderPick(P.character); renderFoes(); startCamp();
+  go(location.hash.slice(1), true);
+  loadDaily(); loadChallenge(); loadHistory(); loadAchievements(); loadBoard();
 })();
 
-$('logoutBtn').onclick = async () => { if (!confirm('Выйти из аккаунта?')) return; await api('/api/logout', {}); location.replace('/'); };
+const PLACES = ['fire', 'hero', 'diary', 'records'];
+function go(name, quiet) {
+  if (!PLACES.includes(name)) name = 'fire';
+  PLACES.forEach(p => { $('place-' + p).hidden = p !== name; });
+  document.querySelectorAll('#places button').forEach(b => b.setAttribute('aria-selected', b.dataset.place === name));
+  if (!quiet) { history.replaceState(null, '', name === 'fire' ? location.pathname : '#' + name); scrollTo(0, 0); }
+  if (name === 'records') startPodium();
+}
+$('places').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.place); });
+addEventListener('hashchange', () => go(location.hash.slice(1), true));
+
+const campState = () => ({ hero: P.character, perks: Object.fromEntries(P.perks.map(k => [k.key, [k.level, k.max]])) });
+const snug = (w, h) => (vw, vh) => { const d = devicePixelRatio || 1; return Math.max(1, Math.round((vw < 760 ? vw / 190 : vw <= 1000 ? Math.min(vw / (w * .77), vh / (h * .9)) : Math.min(vw / w, vh / h)) * d)) / d; };
+function startCamp() {
+  camp = new Camp.Scene($('campScene').querySelector('canvas'), { plan: Camp.plans.camp, seed: 9, state: campState(), low: .6, fit: snug(500, 158) });
+  camp.on('layout', s => {
+    const h = s.heroes[0], r = s.css(s.rects[h.key]), tag = $('meTag'), st = $('stoke'), p = s.plan.pile, k = s.scale;
+    tag.style.left = Math.min(s.vw - tag.offsetWidth / 2 - 10, r.left + r.width / 2) + 'px'; tag.style.top = r.top - 10 + 'px';
+    const phone = innerWidth <= 1000; st.style.left = phone ? '12px' : Math.max(14, p.x * k - st.offsetWidth / 2) + 'px'; st.style.top = phone ? '12px' : s.vh - 62 + 'px';
+  });
+  camp.on('stoke', () => Sound.play('fireCast'));
+  camp.start();
+}
+$('stoke').onclick = () => { camp.stoke(); Sound.play('chop'); };
+$('meTag').onclick = () => go('hero');
 
 function renderProfile() {
-  $('pArt').src = `/img/portrait-${P.character}.png`;
-  $('pName').textContent = P.char_name; $('pNick').textContent = `«${P.char_nickname}»`;
-  $('pUser').textContent = '@' + P.username; $('pRole').textContent = P.char_role;
-  $('pBonus').textContent = 'Бонус героя: ' + P.hero_bonus;
-  $('sBest').textContent = P.best_wave; $('sKills').textContent = P.total_kills.toLocaleString('ru');
-  $('sBoss').textContent = P.boss_kills; $('sRuns').textContent = P.runs;
-  $('sNights').textContent = P.best_nights || 0; $('sChests').textContent = P.total_chests || 0;
-  $('recDef').textContent = `${P.best_wave} ${plural(P.best_wave, 'волна', 'волны', 'волн')}`;
-  $('recSurv').textContent = `${P.best_nights || 0} ${plural(P.best_nights || 0, 'ночь', 'ночи', 'ночей')}`;
-  $('tTrophies').textContent = P.trophies.toLocaleString('ru'); $('tBest').textContent = P.best_wave;
+  $('tTrophies').textContent = num(P.trophies);
+  $('meName').textContent = P.username; $('meHero').textContent = P.char_name;
+  $('pArt').src = `/img/portrait-${P.character}.png`; $('pArt').alt = P.char_name;
+  $('pName').textContent = P.char_name; $('pRole').textContent = WHO[P.character]; $('pBonus').textContent = P.hero_bonus;
+  const nightsBest = P.best_nights || 0;
+  $('stats').innerHTML = [['Рекорд волн', P.best_wave], ['Рекорд ночей', nightsBest], ['Убито', num(P.total_kills)], ['Боссов', P.boss_kills], ['Сундуков', P.total_chests || 0], ['Сыграно', P.runs]].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+  if (P.best_wave) $('recDef').textContent = 'Твой рекорд: ' + waves(P.best_wave);
+  if (nightsBest) $('recSurv').textContent = 'Твой рекорд: ' + nights(nightsBest);
 }
 
 function renderPerks() {
-  $('perks').innerHTML = P.perks.map(k => `
-    <div class="perk glass">
-      <div class="pi">${icon(PERK_ICON[k.key], 26)}</div>
-      <h4>${k.title}</h4>
-      <p>${k.desc} за уровень</p>
-      <div class="pips">${Array.from({ length: k.max }, (_, i) => `<i class="${i < k.level ? 'on' : ''}"></i>`).join('')}</div>
-      ${k.cost == null ? '<button class="btn btn-ghost btn-sm" disabled>Максимум</button>'
-        : `<button class="btn ${P.trophies >= k.cost ? 'btn-gold' : 'btn-ghost'} btn-sm" data-perk="${k.key}" ${P.trophies >= k.cost ? '' : 'disabled'}>${icon('trophy', 15)} ${k.cost}</button>`}
-    </div>`).join('');
+  $('perks').innerHTML = P.perks.map(k => {
+    const can = k.cost != null && P.trophies >= k.cost;
+    return `<div class="perk">
+      ${pix(PERK_ICON[k.key], 3)}
+      <div><h3>${k.title}</h3><p>${k.desc} за уровень</p></div>
+      <div class="pips" role="img" aria-label="Уровень ${k.level} из ${k.max}">${Array.from({ length: k.max }, (_, i) => `<i${i < k.level ? ' class="on"' : ''}></i>`).join('')}</div>
+      ${k.cost == null ? '<span class="maxed">Максимум</span>' : `<button class="btn ${can ? 'fire' : ''}" type="button" data-perk="${k.key}" ${can ? '' : 'disabled'} aria-label="${k.title}: улучшить за ${k.cost}">${pix('trophy', 1.5)}${k.cost}</button>`}
+    </div>`;
+  }).join('');
 }
 $('perks').addEventListener('click', async e => {
   const b = e.target.closest('[data-perk]'); if (!b) return;
-  try { const d = await api('/api/perks/buy', { perk: b.dataset.perk }); P = d.profile; renderProfile(); renderPerks(); toast(d.message, 'ok'); Sound.play('upgrade'); }
+  try { const d = await api('/api/perks/buy', { perk: b.dataset.perk }); P = d.profile; renderProfile(); renderPerks(); camp.restate(campState()); toast(d.message, 'ok'); Sound.play('upgrade'); }
   catch (err) { toast(err.message, 'error'); Sound.play('buyFail'); }
 });
 
 function renderSquad() {
   $('squad').innerHTML = CFG.characters.map(c => `
-    <div class="rcard">
-      ${c.key === P.character ? '<span class="you">Ты</span>' : ''}
-      <div class="art"><img src="/img/portrait-${c.key}.png" alt="${c.name}"></div>
-      <div class="body">
-        <div class="rname">${c.name}</div><div class="rnick">«${c.nickname}»</div>
-        <div class="rrole">${c.role}</div>
-        <div class="rskill">${icon(SKILL_ICON[c.key], 16)}<span>${c.helper_skill}</span></div>
-        <div class="rprice">${icon('coin', 16)} ${c.price}</div>
-      </div>
+    <div class="mate">
+      <img src="/img/face-${c.key}.png" alt="" width="72" height="72">
+      <div><h3>${c.name}</h3>${c.key === P.character ? '<p class="self">Это ты, поэтому в отряд его не нанять</p>' : `<p>${c.helper_attack}</p>`}</div>
+      <p class="trick">${c.helper_skill}</p>
+      <span class="price">${pix('coin', 1.5)}${c.price}</span>
     </div>`).join('');
 }
 
-function renderBestiary() {
-  $('bestiary').innerHTML = CFG.enemies.map(e => `
-    <div class="beast glass ${e.is_boss ? 'boss' : ''}">
-      ${e.key === 'monster' ? '<img src="/img/sprite-monster.png" alt="">' : `<span class="beast-pic" data-enemy="${e.key}"></span>`}
-      <h5>${e.name}</h5>
-      <div class="bs"><span>${icon('heart', 14)}${e.hp}</span><span>${icon('sword', 14)}${e.damage}</span><span>${icon('coin', 14)}${e.coins}</span></div>
-      <p>${e.description}. ${e.is_boss ? `Волна ${e.from_wave}, потом по кругу.` : `С ${e.from_wave} волны.`}</p>
-    </div>`).join('');
-  document.querySelectorAll('[data-enemy]').forEach(el => {
-    const k = el.dataset.enemy, kind = k === 'bat' ? 'bat' : k === 'brood' ? 'brood' : 'zombie';
-    const c = GFX.preview(kind, k, 72, 90); c.style.width = '72px'; c.style.height = '90px'; el.appendChild(c);
-  });
+function renderPick(key) {
+  pickKey = key; const c = CFG.characters.find(x => x.key === key), same = key === P.character;
+  $('heroPick').innerHTML = CFG.characters.filter(x => x.playable).map(x => `<button type="button" class="pick" data-key="${x.key}" aria-label="${x.name}" aria-pressed="${x.key === key}"><img src="/img/face-${x.key}.png" alt=""></button>`).join('');
+  $('heroPickDesc').innerHTML = `<b>${c.name}</b><br>${WHO[key]}. ${c.hero_bonus}.`;
+  $('heroSave').disabled = same; $('heroSave').textContent = same ? 'Уже выбран' : 'Играть за ' + GEN[key];
+}
+$('heroPick').addEventListener('click', e => { const b = e.target.closest('.pick'); if (b) { renderPick(b.dataset.key); $('heroPick').querySelector(`[data-key=${b.dataset.key}]`).focus(); } });
+$('heroSave').onclick = async () => {
+  try { const d = await api('/api/profile/character', { character: pickKey }); P = d.profile; renderProfile(); renderSquad(); renderPick(P.character); camp.restate(campState()); toast(`Теперь ты играешь за ${GEN[P.character]}`, 'ok'); }
+  catch (e) { toast(e.message, 'error'); }
+};
+
+let foeKey = 'monster';
+function renderFoes() {
+  const F = Camp.FOES;
+  $('bestiary').innerHTML = `<div class="march-row">${CFG.enemies.map(e => { const [x, y, w, h, , , n] = F[e.key]; return `<button type="button" role="tab" class="foe" data-foe="${e.key}" aria-label="${e.name}"><i style="--x:${x};--y:${y};--w:${w};--h:${h}" ${n > 1 ? 'class="walk"' : ''}></i><span>${e.name}</span></button>`; }).join('')}</div>`;
+  showFoe(foeKey);
+}
+function showFoe(key) {
+  foeKey = key; const e = CFG.enemies.find(x => x.key === key);
+  document.querySelectorAll('.foe').forEach(b => b.setAttribute('aria-selected', b.dataset.foe === key));
+  $('foeInfo').innerHTML = `<div><h3>${e.name}</h3><p>${e.is_boss ? `Босс. Впервые на ${e.from_wave}-й волне, потом по кругу` : `С ${e.from_wave}-й волны`}</p></div><p>${e.description.replace(/^Босс \d+-й волны: /, '').replace(/^./, c => c.toUpperCase())}.</p><dl><div><dt>${pix('heart')}<span class="sr">Здоровье</span></dt><dd>${num(e.hp)}</dd></div><div><dt>${pix('sword')}<span class="sr">Урон</span></dt><dd>${e.damage}</dd></div><div><dt>${pix('coin')}<span class="sr">Монеты</span></dt><dd>${e.coins}</dd></div></dl>`;
+}
+{
+  const strip = $('bestiary'); let from = null, moved = 0;
+  strip.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') { from = { x: e.clientX, s: strip.scrollLeft }; moved = 0; } });
+  addEventListener('pointermove', e => { if (from) { moved = Math.abs(e.clientX - from.x); strip.scrollLeft = from.s - (e.clientX - from.x); } });
+  addEventListener('pointerup', () => { from = null; });
+  strip.addEventListener('click', e => { const b = e.target.closest('.foe'); if (b && moved < 6) showFoe(b.dataset.foe); });
 }
 
-let QUESTS = [];
-async function loadDaily() {
-  try { QUESTS = (await api('/api/daily')).quests; renderDaily(); } catch (e) {}
-}
+const meter = (v, max, n = 10) => { const on = v <= 0 ? 0 : Math.max(1, Math.floor(v / max * n + 1e-6)); return `<span class="meter" role="img" aria-label="${v} из ${max}">${Array.from({ length: n }, (_, i) => `<i${i < on ? ' class="on"' : ''}></i>`).join('')}</span>`; };
+async function loadDaily() { try { QUESTS = (await api('/api/daily')).quests; renderDaily(); } catch (e) { $('quests').innerHTML = '<p class="empty">Задания не загрузились. Обнови страницу.</p>'; } }
 function renderDaily() {
   $('quests').innerHTML = QUESTS.map(q => {
-    const pr = Math.min(q.progress, q.goal), done = q.progress >= q.goal;
-    return `<div class="quest glass ${q.claimed ? 'claimed' : done ? 'done' : ''}">
-      <div class="q-ico">${icon(q.icon, 26)}</div>
-      <div class="q-body">
-        <div class="q-title">${q.title}</div>
-        <div class="q-bar"><i style="width:${pr / q.goal * 100}%"></i></div>
-        <div class="q-meta"><span>${pr} / ${q.goal}</span><span>${icon('trophy', 13)} ${q.reward}</span></div>
-      </div>
-      ${q.claimed ? '<span class="q-ok">Получено</span>'
-        : done ? `<button class="btn btn-gold btn-sm" data-claim="${q.key}">Забрать</button>`
-        : '<span class="q-wait">В процессе</span>'}
+    const v = Math.min(q.progress, q.goal), done = v >= q.goal;
+    return `<div class="quest${q.claimed ? ' claimed' : done ? ' done' : ''}">
+      ${pix(q.icon, 3)}
+      <div><h3>${q.title}</h3>${meter(v, q.goal, Math.min(12, Math.max(5, q.goal > 12 ? 10 : q.goal)))}<small>${num(v)} из ${num(q.goal)}</small></div>
+      ${q.claimed ? `<span class="got">${pix('check')}Забрал</span>` : done ? `<button class="btn fire" type="button" data-claim="${q.key}">Забрать ${pix('trophy', 1.5)}${q.reward}</button>` : `<span class="price">${pix('trophy', 1.5)}${q.reward}</span>`}
     </div>`;
   }).join('');
 }
@@ -100,128 +127,87 @@ $('quests').addEventListener('click', async e => {
   catch (err) { toast(err.message, 'error'); }
 });
 function dailyTimer() {
-  const now = new Date(), msk = new Date(now.getTime() + (now.getTimezoneOffset() + 180) * 60000);
-  const left = 86400 - (msk.getHours() * 3600 + msk.getMinutes() * 60 + msk.getSeconds());
-  $('dailyTimer').textContent = `Обновятся через ${Math.floor(left / 3600)} ч ${Math.floor(left % 3600 / 60)} мин`;
+  const now = new Date(), msk = new Date(now.getTime() + (now.getTimezoneOffset() + 180) * 60000), left = 86400 - (msk.getHours() * 3600 + msk.getMinutes() * 60 + msk.getSeconds());
+  $('dailyTimer').textContent = `Новые через ${Math.floor(left / 3600)} ч ${Math.floor(left % 3600 / 60)} мин`;
 }
 dailyTimer(); setInterval(dailyTimer, 30000);
 
-async function loadAchievements() {
-  try {
-    const { achievements } = await api('/api/achievements');
-    $('achCount').textContent = `${achievements.filter(a => a.unlocked).length} / ${achievements.length}`;
-    $('achs').innerHTML = achievements.map(a => `
-      <div class="ach glass ${a.unlocked ? 'on' : ''}" title="${a.descr}">
-        <div class="ach-ic">${icon(a.unlocked ? a.icon : 'lock', 26)}</div>
-        <div class="ach-b">
-          <div class="ach-n">${a.title}</div>
-          <div class="ach-dsc">${a.descr}</div>
-          ${a.unlocked ? `<div class="ach-date">${icon('trophy', 12)} +${a.reward} · ${new Date(a.unlocked_at + 'Z').toLocaleDateString('ru')}</div>`
-            : `<div class="q-bar small"><i style="width:${a.value / a.goal * 100}%"></i></div><div class="ach-date">${a.value} / ${a.goal} · ${icon('trophy', 12)} ${a.reward}</div>`}
-        </div>
-      </div>`).join('');
-  } catch (e) {}
-}
-
-async function loadBoard() {
-  const { players } = await api('/api/leaderboard?mode=' + LB);
-  const unit = LB === 'survival' ? 'н.' : 'в.';
-  const empty = { defense: 'Пока никто не держал оборону. Будь первым!', survival: 'Пока никто не пережил ни одной ночи. Будь первым!', challenge: 'На этой неделе испытание ещё никто не проходил' }[LB];
-  $('board').innerHTML = players.map((p, i) => `
-    <div class="board-row ${p.username === P.username ? 'me' : ''}">
-      <div class="rank ${i < 3 ? 'r' + (i + 1) : ''}">${i + 1}</div>
-      <img src="/img/face-${p.character}.png" alt="">
-      <div class="board-name">${esc(p.username)}<small>${p.char_name}</small></div>
-      <div class="board-k">${p.total_kills} убито</div>
-      <div class="board-wave">${p.score} ${unit}</div>
-    </div>`).join('') || `<div class="empty">${empty}</div>`;
-}
-$('lbTabs').addEventListener('click', e => {
-  const b = e.target.closest('[data-lb]'); if (!b || b.dataset.lb === LB) return;
-  LB = b.dataset.lb; document.querySelectorAll('#lbTabs button').forEach(x => x.classList.toggle('on', x === b)); loadBoard().catch(() => {});
-});
-const MODE_TAG = { defense: '<span class="mode-tag">Оборона</span>', survival: '<span class="mode-tag survival">Выживание</span>', challenge: '<span class="mode-tag challenge">Испытание</span>' };
-async function loadHistory() {
-  const { runs } = await api('/api/history');
-  $('history').innerHTML = runs.map(r => {
-    const m = Math.floor(r.duration / 60), s = String(r.duration % 60).padStart(2, '0'), sv = r.mode === 'survival';
-    const extra = [r.boss_kills ? `${r.boss_kills} босс` : '', r.chests ? `${r.chests} сунд.` : '', r.built ? `${r.built} постр.` : ''].filter(Boolean).join(' · ');
-    return `<div class="hist-row">
-      <div class="hw">${r.wave}<small style="font-size:11px;color:var(--muted)"> ${sv ? 'н.' : 'в.'}</small></div>
-      <div>${MODE_TAG[r.mode] || MODE_TAG.defense}<b>${r.char_name}</b> · ${r.kills} убито${extra ? ' · ' + extra : ''}<div class="muted" style="font-size:12px">${m}:${s} · отряд ${r.helpers} · ${new Date(r.created_at + 'Z').toLocaleDateString('ru')}</div></div>
-      <div class="ht">${icon('trophy', 16)}+${r.trophies}</div>
-    </div>`;
-  }).join('') || '<div class="empty">Ещё не было игр</div>';
-}
-
 async function loadChallenge() {
   try {
-    const d = await api('/api/challenge'); CHL = d; CHL_OFF = d.now - Date.now();
-    const c = d.challenge;
-    $('chalIco').innerHTML = icon(c.icon, 34); $('chalTitle').textContent = c.title; $('chalDescr').textContent = c.descr;
-    $('chalMy').innerHTML = d.myRuns ? `${icon('wave', 13)} Твой лучший результат: ${d.myBest} ${plural(d.myBest, 'волна', 'волны', 'волн')}` : 'Ты ещё не пробовал — продержись 5 волн, чтобы засчитать';
-    $('chalTop').innerHTML = d.top.length ? d.top.map((p, i) => `<div class="ct-row ${p.username === P.username ? 'me' : ''}"><span class="n">${i + 1}</span><img src="/img/face-${p.character}.png" alt=""><span>${esc(p.username)}</span><b>${p.score} в.</b></div>`).join('')
-      : '<div class="ct-empty">Пока никто не проходил. Стань первым!</div>';
+    const d = await api('/api/challenge'), c = d.challenge; CHL = d; CHL_OFF = d.now - Date.now();
+    $('chalSign').textContent = c.title; $('chalIco').innerHTML = pix(c.icon, 4); $('chalTitle').textContent = c.title; $('chalDescr').textContent = c.descr + ' Трофеев дают в полтора раза больше.';
+    $('chalMy').textContent = d.myRuns ? `Твой лучший результат: ${waves(d.myBest)}` : 'Ты ещё не пробовал. Чтобы засчитали, продержись 5 волн.';
+    $('chalTop').innerHTML = d.top.length ? d.top.slice(0, 3).map((p, i) => `<div${p.username === P.username ? ' class="me-row"' : ''}><i>${i + 1}</i><img src="/img/face-${p.character}.png" alt=""><span>${esc(p.username)}</span><b>${waves(p.score)}</b></div>`).join('') : '<p class="empty">На этой неделе ещё никто не проходил.</p>';
     chalTimer();
-  } catch (e) { $('chalTitle').textContent = 'Не удалось загрузить'; }
+  } catch (e) { $('chalTitle').textContent = 'Не удалось загрузить'; $('chalSign').textContent = 'Новые правила каждую неделю'; }
 }
 function chalTimer() {
   if (!CHL) return;
-  const left = Math.max(0, CHL.challenge.endsAt - (Date.now() + CHL_OFF)) / 1000;
-  const d = Math.floor(left / 86400), h = Math.floor(left % 86400 / 3600), m = Math.floor(left % 3600 / 60);
-  $('chalTimer').textContent = left <= 0 ? 'обновляется…' : `сменится через ${d ? `${d} д ${h} ч` : h ? `${h} ч ${m} мин` : `${m} мин`}`;
+  const left = Math.max(0, CHL.challenge.endsAt - (Date.now() + CHL_OFF)) / 1000, d = Math.floor(left / 86400), h = Math.floor(left % 86400 / 3600), m = Math.floor(left % 3600 / 60);
+  $('chalTimer').textContent = left <= 0 ? 'Обновляется' : `Ещё ${d ? `${d} д ${h} ч` : h ? `${h} ч ${m} мин` : `${m} мин`}`;
   if (left <= 0) setTimeout(loadChallenge, 5000);
 }
 setInterval(chalTimer, 30000);
 
-function drawSurvArt() {
-  const c = $('survArt'); if (!c || !GFX.makeResourceSprites) return;
-  const g = c.getContext('2d'); g.setTransform(2, 0, 0, 2, 0, 0);
-  const W = 180, H = 280, t = 0.7;
-  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0d1a1a'); bg.addColorStop(0.45, '#16281c'); bg.addColorStop(1, '#22361f');
-  g.fillStyle = bg; g.fillRect(0, 0, W, H);
-  GFX.drawGlow(g, 140, 30, 34, 'rgba(199,210,254,1)', 0.35); g.fillStyle = '#e0e7ff'; g.beginPath(); g.arc(140, 30, 9, 0, Math.PI * 2); g.fill();
-  const cl = g.createRadialGradient(100, 180, 5, 100, 180, 110); cl.addColorStop(0, 'rgba(120,90,50,.55)'); cl.addColorStop(1, 'rgba(60,90,40,0)');
-  g.fillStyle = cl; g.fillRect(0, 0, W, H);
-  GFX.makeResourceSprites();
-  [[40, 96, 2], [92, 84, 0], [158, 104, 3], [20, 150, 1], [168, 150, 1]].forEach(([x, y, v]) => GFX.drawResource(g, { kind: 'tree', x, y, v, gone: false }, t));
-  GFX.drawResource(g, { kind: 'rock', x: 140, y: 160, v: 0, gone: false }, t);
-  GFX.drawGlow(g, 100, 176, 56, 'rgba(255,140,40,1)', 0.45);
-  GFX.drawFire(g, 100, 182, 0.6, 0.85);
-  GFX.drawChest(g, { x: 54, y: 196, tier: 2, opened: false }, t); GFX.drawGlow(g, 54, 188, 18, 'rgba(253,224,71,1)', 0.3);
-  GFX.drawBuild(g, { key: 'lantern', x: 150, y: 206, hp: 1, max: 1 }, t); GFX.drawGlow(g, 157, 170, 26, 'rgba(253,224,71,1)', 0.5);
-  [36, 68, 100, 132].forEach(x => GFX.drawBuild(g, { key: 'wall', x, y: 238, hp: 1, max: 1 }, t));
-  GFX.drawZombie(g, { key: 'walker', x: 150, y: 272, flip: true, moving: true, phase: 1.1, flash: 0 }, t);
-  GFX.drawZombie(g, { key: 'brute', x: 62, y: 278, flip: false, moving: true, phase: 0.4, flash: 0 }, t);
+async function loadAchievements() {
+  try {
+    const { achievements: list } = await api('/api/achievements'), got = list.filter(a => a.unlocked), rest = list.filter(a => !a.unlocked).sort((a, b) => b.value / b.goal - a.value / a.goal);
+    $('achCount').textContent = `Открыто ${got.length} из ${list.length}`;
+    $('achs').innerHTML = [...rest, ...got].map(a => `
+      <div class="ach${a.unlocked ? ' on' : ''}">
+        ${pix(a.unlocked ? a.icon : 'lock', 3)}
+        <div><h3>${a.title}</h3><p>${a.descr}</p>${a.unlocked ? `<small>${new Date(a.unlocked_at + 'Z').toLocaleDateString('ru')}, +${a.reward} трофеев</small>` : `${meter(a.value, a.goal)}<small>${num(a.value)} из ${num(a.goal)}, награда ${a.reward}</small>`}</div>
+      </div>`).join('');
+  } catch (e) {}
 }
-$('changeHero').onclick = () => {
-  pickKey = P.character;
-  $('heroPick').innerHTML = CFG.characters.filter(c => c.playable).map(c =>
-    `<button type="button" class="pick ${c.key === pickKey ? 'selected' : ''}" data-key="${c.key}"><img src="/img/face-${c.key}.png" alt=""><span>${c.name}</span></button>`).join('');
-  showPickDesc(); $('heroModal').classList.add('show');
-};
-$('heroPick').addEventListener('click', e => {
-  const b = e.target.closest('.pick'); if (!b) return;
-  pickKey = b.dataset.key; document.querySelectorAll('#heroPick .pick').forEach(x => x.classList.toggle('selected', x === b)); showPickDesc();
+
+async function loadHistory() {
+  const MODE = { defense: 'Оборона', survival: 'Выживание', challenge: 'Испытание' };
+  try {
+    const { runs } = await api('/api/history');
+    $('history').innerHTML = runs.map(r => {
+      const sv = r.mode === 'survival', got = [`${num(r.kills)} убито`, r.boss_kills ? `${r.boss_kills} ${plural(r.boss_kills, 'босс', 'босса', 'боссов')}` : '', r.chests ? `${r.chests} ${plural(r.chests, 'сундук', 'сундука', 'сундуков')}` : '', r.built ? `${r.built} ${plural(r.built, 'постройка', 'постройки', 'построек')}` : ''].filter(Boolean).join(', ');
+      return `<div class="run"><img src="/img/face-${r.character || P.character}.png" alt="${r.char_name}" width="48" height="48"><b>${sv ? nights(r.wave) : waves(r.wave)}</b><div><h3>${MODE[r.mode] || MODE.defense}</h3><p>${got}</p></div><small>${Math.floor(r.duration / 60)} мин ${r.duration % 60} с <br>${new Date(r.created_at + 'Z').toLocaleDateString('ru')}</small><span class="price">${pix('trophy', 1.5)}+${r.trophies}</span></div>`;
+    }).join('') || '<p class="empty">Здесь появятся твои игры. Начни с обороны, первая волна самая лёгкая.</p>';
+  } catch (e) {}
+}
+
+function startPodium() {
+  if (podium) return;
+  podium = new Camp.Scene($('podiumScene').querySelector('canvas'), { plan: Camp.plans.podium, seed: 31, calm: true, state: { top: [] }, fit: snug(330, 166) });
+  podium.on('layout', tagPodium); podium.start().then(() => showPodium());
+}
+let TOP = [];
+function showPodium() { podium?.restate({ top: TOP.slice(0, 3).map(p => p.character) }); }
+function tagPodium(s) {
+  $('podiumTags').innerHTML = s.heroes.map((h, i) => { const r = { left: (h.x - h.art.w / 2) * s.scale, top: (h.y - h.lift - h.art.h) * s.scale, w: h.art.w * s.scale }, p = TOP[i]; return p ? `<div class="tag" style="left:${r.left + r.w / 2}px;top:${Math.max(38, r.top - 6)}px">${esc(p.username)}</div>` : ''; }).join('');
+}
+async function loadBoard() {
+  try {
+    const { players } = await api('/api/leaderboard?mode=' + LB), unit = LB === 'survival' ? nights : waves;
+    TOP = players; showPodium();
+    $('board').innerHTML = players.map((p, i) => `<div class="row${p.username === P.username ? ' me-row' : ''}"><i>${i + 1}</i><img src="/img/face-${p.character}.png" alt="" width="42" height="42"><span>${esc(p.username)}</span><small>${num(p.total_kills)} убито</small><b>${unit(p.score)}</b></div>`).join('')
+      || `<p class="empty">${{ defense: 'Оборону ещё никто не держал.', survival: 'Ни одной ночи пока никто не пережил.', challenge: 'На этой неделе испытание ещё никто не проходил.' }[LB]} Первое место свободно.</p>`;
+  } catch (e) { $('board').innerHTML = '<p class="empty">Таблица не загрузилась. Обнови страницу.</p>'; }
+}
+$('lbTabs').addEventListener('click', e => {
+  const b = e.target.closest('[data-lb]'); if (!b || b.dataset.lb === LB) return;
+  LB = b.dataset.lb; document.querySelectorAll('#lbTabs button').forEach(x => x.setAttribute('aria-selected', x === b)); loadBoard();
 });
-function showPickDesc() { const c = CFG.characters.find(x => x.key === pickKey); $('heroPickDesc').innerHTML = `<b>${c.name} «${c.nickname}»</b> — ${c.role}. Бонус героя: ${c.hero_bonus}.`; }
-$('heroCancel').onclick = () => $('heroModal').classList.remove('show');
-$('heroSave').onclick = async () => {
-  try { const d = await api('/api/profile/character', { character: pickKey }); P = d.profile; renderProfile(); renderSquad(); $('heroModal').classList.remove('show'); toast(`Теперь ты играешь за: ${P.char_name}`, 'ok'); }
-  catch (e) { toast(e.message, 'error'); }
+
+$('logoutBtn').onclick = async () => {
+  const b = $('logoutBtn');
+  if (!b.classList.contains('sure')) { b.classList.add('sure'); b.dataset.html = b.innerHTML; b.textContent = 'Выйти?'; setTimeout(() => { if (b.dataset.html) { b.classList.remove('sure'); b.innerHTML = b.dataset.html; } }, 3500); return; }
+  b.dataset.html = ''; await api('/api/logout', {}); location.replace('/');
 };
 
 Settings.apply(); Settings.sync();
 let musicOn = true;
 try { musicOn = localStorage.getItem('koster-lobby-music') !== 'off'; } catch (e) {}
-function syncMusicBtn() { $('musicLbl').textContent = musicOn ? 'Музыка вкл' : 'Музыка выкл'; $('musicBtn').style.opacity = musicOn ? 1 : 0.6; }
-syncMusicBtn();
+function syncMusic() { $('musicBtn').innerHTML = pix(musicOn ? 'note' : 'mute'); $('musicBtn').title = musicOn ? 'Выключить музыку' : 'Включить музыку'; $('musicBtn').setAttribute('aria-pressed', musicOn); }
+syncMusic();
 Sound.unlockOnGesture(() => { if (musicOn) Sound.music('menu'); Sound.startAmbience(); });
-$('musicBtn').onclick = () => {
-  musicOn = !musicOn; try { localStorage.setItem('koster-lobby-music', musicOn ? 'on' : 'off'); } catch (e) {}
-  Sound.music(musicOn ? 'menu' : null); syncMusicBtn();
-};
+$('musicBtn').onclick = () => { musicOn = !musicOn; try { localStorage.setItem('koster-lobby-music', musicOn ? 'on' : 'off'); } catch (e) {} Sound.music(musicOn ? 'menu' : null); syncMusic(); };
 $('settingsBtn').onclick = () => Settings.open();
 addEventListener('keydown', e => { if (e.code === 'Escape' && Settings.isOpen()) Settings.close(); });
-document.addEventListener('click', e => { if (e.target.closest('.btn, .pick, button')) Sound.play('click'); });
-document.addEventListener('mouseover', e => { const b = e.target.closest('.btn-gold, .rcard, .perk .btn'); if (b && b !== window.__lastHover) { window.__lastHover = b; Sound.play('hover'); } });
+document.addEventListener('click', e => { if (e.target.closest('button, .btn, .plank')) Sound.play('click'); });

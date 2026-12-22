@@ -1,13 +1,13 @@
 {
   "name": "Последний костёр",
   "short_name": "Костёр",
-  "description": "Оборона лагеря в реальном времени",
+  "description": "Отбивай волны заражённых, нанимай друзей и не дай костру погаснуть",
   "start_url": "/game",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0b0716",
-  "theme_color": "#0b0716",
+  "background_color": "#231a22",
+  "theme_color": "#231a22",
   "lang": "ru",
   "icons": [
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },

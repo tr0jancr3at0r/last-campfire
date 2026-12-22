@@ -37,13 +37,13 @@ const Settings = (() => {
       ${slider('music', 'Музыка', 'star')}
       ${slider('sfx', 'Эффекты', 'bolt')}
       <div class="set-group">Графика</div>
-      <div class="set-row"><span class="set-l">Качество<small>Низкое — если игра тормозит</small></span>
+      <div class="set-row"><span class="set-l">Качество<small>Низкое, если игра тормозит</small></span>
         <div class="seg">${[['low', 'Низкое'], ['medium', 'Среднее'], ['high', 'Высокое']].map(([v, l]) => `<button data-q="${v}" class="${s.quality === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
       ${toggle('shake', 'Тряска экрана')}
       ${toggle('numbers', 'Цифры урона')}
       ${toggle('aimLine', 'Линия прицела', 'Показывает, куда полетит огненный шар')}
       ${toggle('fps', 'Показывать FPS')}
-      <div class="set-foot">Сохраняется в аккаунте — на любом устройстве</div>
+      <div class="set-foot">Сохраняется в аккаунте, на другом устройстве будет так же</div>
     </div>`;
     m.querySelector('.set-x').onclick = close;
     m.querySelectorAll('input[type=range]').forEach(r => r.addEventListener('input', () => {

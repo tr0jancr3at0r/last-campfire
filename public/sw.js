@@ -1,5 +1,9 @@
-const CACHE = 'koster-v7';
-const ASSETS = ['/', '/game', '/play', '/css/style.css', '/css/play.css', '/js/common.js', '/js/icons.js', '/js/sprites.js', '/js/auth.js', '/js/game.js', '/js/play.js', '/js/play-gfx.js', '/js/play-survival.js', '/js/play-tutorial.js', '/js/audio.js', '/js/settings.js', '/css/settings.css', '/css/fonts.css', '/fonts/russo-one.woff2', '/fonts/manrope.woff2', '/icons/icon.svg', '/icons/icon-192.png',
+const CACHE = 'koster-v8';
+const ASSETS = ['/', '/game', '/play', '/css/fonts.css', '/css/style.css', '/css/play.css', '/css/settings.css',
+  '/js/icons.js', '/js/common.js', '/js/audio.js', '/js/settings.js', '/js/scene.js', '/js/auth.js', '/js/landing.js', '/js/game.js', '/js/play-gfx.js', '/js/play-survival.js', '/js/play-tutorial.js', '/js/play.js',
+  '/fonts/handjet-cyrillic.woff2', '/fonts/handjet-latin.woff2', '/fonts/golos-cyrillic.woff2', '/fonts/golos-latin.woff2',
+  '/icons/icon.svg', '/icons/icon-192.png',
+  ...['camp', 'crew', 'foes', 'icons', 'soil', 'soil-edge', 'frame', 'post', 'plank', 'plank-l', 'plank-lit', 'plank-lit-l', 'board', 'board-lit'].map(n => `/img/${n}.png`),
   ...['kirill', 'deni', 'andrey', 'maksim', 'pes', 'monster'].flatMap(k => [`/img/sprite-${k}.png`, `/img/portrait-${k}.png`, `/img/face-${k}.png`])];
 
 self.addEventListener('install', e => {

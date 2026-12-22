@@ -2,155 +2,180 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Последний костёр — оборона лагеря</title>
-  <meta name="description" content="Пиксельная оборона лагеря в реальном времени: собери отряд, качай базу, отбивайся от заражённых и боссов.">
-  <meta name="theme-color" content="#0b0716">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Последний костёр: оборона лагеря в браузере</title>
+  <meta name="description" content="Браузерная игра про оборону лагеря: отбивай волны заражённых, нанимай друзей в отряд, строй стены и дожидайся рассвета.">
+  <meta name="theme-color" content="#0f173a">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Последний костёр">
+  <meta property="og:description" content="Отбивай волны заражённых, нанимай друзей и не дай костру погаснуть. Играется прямо в браузере.">
+  <meta property="og:image" content="__HOST__/img/og.jpg">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="preload" href="/img/camp.png" as="image">
+  <link rel="preload" href="/fonts/handjet-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/fonts.css">
   <link rel="stylesheet" href="/css/style.css">
 </head>
-<body>
-  <div class="bg-layer"></div>
-  <div class="forest"></div>
-  <canvas id="embers"></canvas>
+<body class="landing">
+  <header class="bar" id="bar">
+    <a class="bar-name" href="#top">Последний костёр</a>
+    <nav class="bar-links" aria-label="Разделы">
+      <a href="#trailer">Трейлер</a>
+      <a href="#defense">Оборона</a>
+      <a href="#survival">Выживание</a>
+      <a href="#squad">Отряд</a>
+      <a href="#records">Рекорды</a>
+    </nav>
+    <button class="btn bark small" type="button" data-open="login">Войти</button>
+    <button class="btn fire small bar-play" type="button" data-open="register">Играть</button>
+  </header>
 
-  <nav class="nav">
-    <a class="brand" href="/">
-      <span class="brand-mark"><i data-icon="campfire" data-size="24"></i></span>
-      <span class="brand-name">Последний костёр</span>
-    </a>
-    <div class="nav-right">
-      <a class="btn btn-ghost btn-sm" href="#trailer">Трейлер</a>
-      <a class="btn btn-ghost btn-sm" href="#squad">Отряд</a>
-      <button class="btn btn-ghost btn-sm" data-install onclick="installApp()"><i data-icon="download" data-size="16"></i> Приложение</button>
-    </div>
-  </nav>
-
-  <main class="hero">
-    <section>
-      <span class="eyebrow"><span class="dot"></span> Оборона и выживание · сезон II</span>
-      <h1 class="hero-title"><span class="l1">Последний</span><span class="l2">костёр</span></h1>
-      <p class="hero-sub">Ночь, лес и толпы заражённых. Держи оборону у костра: колдуй огнём и молниями, нанимай друзей в отряд и строй башни. А в режиме выживания — огромная карта: днём руби лес и строй стены, ночью отбивайся до рассвета.</p>
-      <div class="hero-cta">
-        <a class="btn btn-gold btn-lg" href="#auth" onclick="switchTab('register')"><i data-icon="play" data-size="18"></i> Играть бесплатно</a>
-        <button class="btn btn-ghost btn-lg" data-install onclick="installApp()"><i data-icon="download" data-size="18"></i> Скачать</button>
+  <main id="page">
+    <section class="hero" id="top">
+      <h1 class="sr">Последний костёр</h1>
+      <div class="scene" id="heroScene">
+        <canvas aria-hidden="true"></canvas>
+        <div class="spots" id="spots"></div>
+        <button class="stoke" id="stoke" type="button"><i data-pix="wood"></i><span>Подбросить дров</span></button>
       </div>
-      <div class="stats-row">
-        <div><div class="stat-num" id="st-players">0</div><div class="stat-label">Выживших</div></div>
-        <div><div class="stat-num" id="st-kills">0</div><div class="stat-label">Заражённых убито</div></div>
-        <div><div class="stat-num" id="st-wave">0</div><div class="stat-label">Рекорд волны</div></div>
+      <div class="deck">
+        <div class="wrap hero-deck" id="heroDeck">
+          <p>Браузерная игра про оборону лагеря. Отбивай волны заражённых, нанимай друзей в отряд и не дай костру погаснуть.</p>
+          <div class="acts">
+            <button class="btn fire big" type="button" data-open="register">Играть</button>
+            <a class="btn bark big" href="#trailer">Трейлер</a>
+          </div>
+        </div>
+        <div class="wrap welcome" id="welcome" aria-live="polite"></div>
       </div>
     </section>
 
-    <section class="auth-card glass" id="auth">
-      <div class="tabs" id="tabs" data-active="login">
-        <div class="tab-indicator"></div>
-        <button class="tab active" data-tab="login">Вход</button>
-        <button class="tab" data-tab="register">Регистрация</button>
+    <section class="soil" id="trailer">
+      <div class="wrap trailer">
+        <div class="trailer-text">
+          <h2>Трейлер</h2>
+          <p>Чуть больше минуты о том, как это выглядит в бою: волны, боссы, отряд, стройка и находки.</p>
+        </div>
+        <div class="logs">
+          <video id="trailerVideo" controls preload="metadata" playsinline poster="/video/poster.jpg" src="/video/trailer.mp4"></video>
+          <button class="play" id="playTrailer" type="button" aria-label="Смотреть трейлер" hidden><span><i data-pix="play" data-k="4"></i></span></button>
+        </div>
       </div>
+    </section>
 
-      <form class="form-pane active" id="loginForm" autocomplete="on">
-        <div class="form-title">С возвращением</div>
-        <div class="form-sub">Костёр ещё горит. Отряд ждёт.</div>
-        <div class="field"><input name="username" placeholder=" " autocomplete="username" required><label>Логин</label></div>
-        <div class="field">
-          <input name="password" type="password" placeholder=" " autocomplete="current-password" required><label>Пароль</label>
-          <button type="button" class="toggle-pass" aria-label="Показать пароль"><i data-icon="lock" data-size="18"></i></button>
+    <section class="mode" id="defense">
+      <div class="scene" id="marchScene">
+        <canvas aria-hidden="true"></canvas>
+        <div class="wrap mode-head"><h2>Оборона</h2></div>
+      </div>
+      <div class="deck">
+        <div class="wrap mode-deck">
+          <p class="mode-text">Заражённые идут волнами, и каждая следующая больше. На пятой, десятой и пятнадцатой выходит босс. Между волнами нанимаешь отряд, ставишь башни и чинишь частокол.</p>
+          <div class="dial">
+            <label for="wave" class="dial-val" id="waveTitle">Волна 7</label>
+            <input type="range" id="wave" min="1" max="15" step="1" value="7">
+            <div class="ticks" id="waveTicks" aria-hidden="true"></div>
+          </div>
+          <div class="horde" aria-live="polite">
+            <p class="horde-sum" id="hordeSum"></p>
+            <ul id="hordeList"></ul>
+            <p class="horde-new" id="hordeNew"></p>
+          </div>
         </div>
-        <div class="form-error"></div>
-        <button class="btn btn-gold" type="submit">Войти в лагерь</button>
-      </form>
+      </div>
+    </section>
 
-      <form class="form-pane" id="registerForm" autocomplete="off">
-        <div class="form-title">Новый выживший</div>
-        <div class="form-sub">Аккаунт за 10 секунд, прогресс хранится на сервере</div>
-        <div class="field"><input name="username" placeholder=" " autocomplete="username" required minlength="3" maxlength="20"><label>Логин</label></div>
-        <div class="field">
-          <input name="password" type="password" placeholder=" " autocomplete="new-password" required minlength="6"><label>Пароль (от 6 символов)</label>
-          <button type="button" class="toggle-pass" aria-label="Показать пароль"><i data-icon="lock" data-size="18"></i></button>
+    <section class="mode" id="survival">
+      <div class="scene" id="survScene">
+        <canvas aria-hidden="true"></canvas>
+        <div class="wrap mode-head"><h2>Выживание</h2></div>
+      </div>
+      <div class="deck">
+        <div class="wrap mode-deck two">
+          <p class="mode-text">Карта в три раза больше, и время на ней идёт. Рекорд здесь считают не волнами, а ночами, которые ты пережил.</p>
+          <div class="dial">
+            <label for="hour" class="dial-val" id="hourTitle">14:00</label>
+            <div class="dial-sky"><i data-pix="sun"></i><input type="range" id="hour" min="0" max="100" step="1" value="0"><i data-pix="moon"></i></div>
+          </div>
+          <p class="hour-text" id="hourText" aria-live="polite"></p>
         </div>
-        <div class="strength"><i id="strengthBar"></i></div>
-        <div class="pick-label">За кого играешь</div>
-        <div class="pick-grid" id="pickGrid"></div>
-        <div class="pick-desc" id="pickDesc"></div>
-        <div class="form-error"></div>
-        <button class="btn btn-gold" type="submit">Разжечь костёр</button>
-      </form>
+      </div>
+    </section>
+
+    <section class="soil" id="squad">
+      <div class="wrap">
+        <h2>Отряд</h2>
+        <p class="lead">Ты играешь за одного из четверых. Остальных и пса нанимаешь за монеты прямо в бою.</p>
+      </div>
+      <div class="lineup" id="lineup" role="tablist" aria-label="Герои"></div>
+      <div class="wrap dossier" id="dossier" role="tabpanel"></div>
+    </section>
+
+    <section class="soil" id="records">
+      <div class="wrap">
+        <h2>Кто продержался дольше</h2>
+        <p class="lead" id="statLine"></p>
+        <div class="tops" id="tops"></div>
+      </div>
+    </section>
+
+    <section class="finale" id="finale">
+      <div class="scene" id="dawnScene"><canvas aria-hidden="true"></canvas></div>
+      <div class="deck">
+        <div class="wrap hero-deck">
+          <div>
+            <h2>До рассвета можно дожить</h2>
+            <p>Нужны только логин, пароль и герой. Играется с клавиатуры, с мышью или пальцем на телефоне.</p>
+          </div>
+          <div class="acts">
+            <button class="btn fire big" type="button" data-open="register">Играть</button>
+            <button class="btn bark big" type="button" data-install onclick="installApp()">Установить</button>
+          </div>
+        </div>
+        <footer class="wrap foot">Последний костёр © 2026</footer>
+      </div>
     </section>
   </main>
 
-  <section class="section" id="trailer">
-    <div class="section-head">
-      <div>
-        <h2 class="section-title">Трейлер</h2>
-        <p class="section-sub">Чуть больше минуты о том, как играть: оборона, отряд, боссы, выживание со стройкой и сундуками.</p>
-      </div>
+  <div class="veil" id="veil"></div>
+  <aside class="sheet" id="auth" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" inert>
+    <button class="sheet-x" type="button" id="sheetClose" aria-label="Закрыть"><i data-pix="close"></i></button>
+    <h2 id="sheetTitle" class="sr">Вход и регистрация</h2>
+    <div class="planks" id="tabs" role="tablist">
+      <button class="plank-tab" type="button" role="tab" data-tab="login">Вход</button>
+      <button class="plank-tab" type="button" role="tab" data-tab="register">Регистрация</button>
     </div>
-    <div class="trailer glass">
-      <video id="trailerVideo" src="/video/trailer.mp4" poster="/video/poster.jpg" controls playsinline preload="metadata"></video>
-    </div>
-  </section>
 
-  <section class="section" id="squad">
-    <div class="section-head">
-      <div>
-        <h2 class="section-title">Отряд</h2>
-        <p class="section-sub">Одного выбираешь героем, остальных нанимаешь прямо во время боя. У каждого своя атака и способность.</p>
-      </div>
-    </div>
-    <div class="roster" id="roster"></div>
-    <div class="boss-banner">
-      <img src="/img/portrait-monster.png" alt="Монстр">
-      <div>
-        <div class="boss-tag">Босс · каждая 5-я волна</div>
-        <h3>Монстр «Заражённый»</h3>
-        <p>Бьёт щупальцами по площади и призывает заражённых. Когда здоровья остаётся мало, впадает в ярость и ускоряется.</p>
-      </div>
-      <div class="boss-stats" id="bossStats"></div>
-    </div>
-  </section>
+    <form id="loginForm" class="pane" autocomplete="on" novalidate>
+      <label class="field"><span>Логин</span><input name="username" required minlength="3" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+      <label class="field"><span>Пароль</span><input name="password" type="password" required autocomplete="current-password"><button class="peek" type="button">Показать</button></label>
+      <p class="form-error" role="alert"></p>
+      <button class="btn fire big wide" type="submit">Войти в лагерь</button>
+      <p class="swap">Ещё не играл? <button type="button" class="link" data-tab="register">Создай героя</button></p>
+    </form>
 
-  <section class="section">
-    <div class="features">
-      <div class="feature glass"><div class="fi"><i data-icon="fire" data-size="28"></i></div><h4>4 заклинания</h4><p>Огненный шар, ледяная нова, цепная молния и исцеление. Мана копится сама.</p></div>
-      <div class="feature glass"><div class="fi"><i data-icon="coin" data-size="28"></i></div><h4>Магазин в бою</h4><p>Монеты падают с врагов. Тратишь сразу: наём бойцов, башни, ремонт.</p></div>
-      <div class="feature glass"><div class="fi"><i data-icon="tower" data-size="28"></i></div><h4>Развитие базы</h4><p>Частокол, 4 сторожевые башни, колодец маны. Всё качается до 3–5 уровня.</p></div>
-      <div class="feature glass"><div class="fi"><i data-icon="hammer" data-size="28"></i></div><h4>Выживание</h4><p>Карта в три раза больше, смена дня и ночи, добыча дерева и камня, стены, ловушки и башни.</p></div>
-      <div class="feature glass"><div class="fi"><i data-icon="chest" data-size="28"></i></div><h4>Находки</h4><p>Хижины, разбитые машины и ящики с сундуками. Внутри монеты, ресурсы и чертежи построек.</p></div>
-      <div class="feature glass"><div class="fi"><i data-icon="trophy" data-size="28"></i></div><h4>Испытания и прогресс</h4><p>Новое испытание каждую неделю, задания дня, 23 достижения, трофеи и зал славы.</p></div>
-    </div>
-  </section>
-
-  <footer class="footer">Последний костёр © 2026</footer>
-
-  <div class="success-overlay" id="success">
-    <canvas id="burst"></canvas>
-    <div class="success-inner">
-      <div class="seal">
-        <div class="seal-glow"></div>
-        <svg viewBox="0 0 260 260">
-          <circle class="draw" cx="130" cy="130" r="124"/>
-          <g class="runes">
-            <polygon class="draw d2" points="130,22 223,184 37,184"/>
-            <polygon class="draw d3" points="130,238 37,76 223,76"/>
-          </g>
-          <circle class="draw d3" cx="130" cy="130" r="76"/>
-        </svg>
-        <div class="seal-portrait"><img id="sealImg" alt=""></div>
-      </div>
-      <div class="success-title gold-text" id="successTitle">Отряд собран</div>
-      <div class="success-sub" id="successSub"></div>
-      <div class="enter-bar"><i></i></div>
-      <div class="enter-text">Подкидываем дров…</div>
-    </div>
-  </div>
+    <form id="registerForm" class="pane" autocomplete="on" novalidate>
+      <fieldset class="pickset">
+        <legend>За кого играешь</legend>
+        <div class="pick-grid" id="pickGrid"></div>
+        <p class="pick-desc" id="pickDesc"></p>
+      </fieldset>
+      <label class="field"><span>Логин</span><input name="username" required minlength="3" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+      <label class="field"><span>Пароль, от 6 символов</span><input name="password" type="password" required minlength="6" autocomplete="new-password"><button class="peek" type="button">Показать</button></label>
+      <div class="strength" id="strengthBar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <p class="form-error" role="alert"></p>
+      <button class="btn fire big wide" type="submit">Вступить в отряд</button>
+      <p class="swap">Уже есть герой? <button type="button" class="link" data-tab="login">Войти</button></p>
+    </form>
+  </aside>
 
   <script src="/js/icons.js"></script>
   <script src="/js/common.js"></script>
   <script src="/js/audio.js"></script>
+  <script src="/js/scene.js"></script>
   <script src="/js/auth.js"></script>
+  <script src="/js/landing.js"></script>
 </body>
 </html>

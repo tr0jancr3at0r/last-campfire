@@ -1,5 +1,6 @@
 const express = require('express');
 const path = require('path');
+const fs = require('fs');
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const { db, tx } = require('./db');
@@ -12,6 +13,11 @@ app.set('trust proxy', 1);
 app.use(express.json());
 app.use(express.text({ type: 'text/plain' }));
 app.use((req, res, next) => { if (typeof req.body === 'string') { try { req.body = JSON.parse(req.body); } catch { req.body = {}; } } next(); });
+app.get(['/', '/index.html'], (req, res) => {
+  const host = String(req.headers.host || ''), proto = req.headers['x-forwarded-proto'] === 'https' ? 'https' : req.protocol;
+  const page = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+  res.type('html').send(page.replaceAll('__HOST__', /^[\w.:-]+$/.test(host) ? `${proto}://${host}` : ''));
+});
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
 
 const PERKS = {

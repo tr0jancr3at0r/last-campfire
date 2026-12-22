@@ -15,7 +15,6 @@ let CH = null, R = {};
 const TUT_FORCE = QS.get('tutorial') === '1';
 let MAPIMG = null;
 const spellCost = sp => Math.round(sp.cost * (R.spellCost || 1));
-const plural = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? b : c;
 
 hydrateIcons();
 
@@ -71,8 +70,8 @@ async function init() {
   buildSpellBar(); buildShop(); setupModeHud();
   S.paused = true;
   const name = charCfg(PROFILE.character).name;
-  const head = { defense: ['Ночь у костра', `Играешь за ${name}. Продержись как можно дольше.`],
-                 survival: ['Выживание', `Играешь за ${name}. Днём добывай и строй, ночью защищай костёр. Сколько ночей продержишься?`],
+  const head = { defense: ['Ночь у костра', `Играешь за ${GEN[PROFILE.character]}. Продержись как можно дольше.`],
+                 survival: ['Выживание', `Играешь за ${GEN[PROFILE.character]}. Днём добывай и строй, ночью защищай костёр. Сколько ночей продержишься?`],
                  challenge: ['Испытание недели', CH ? `«${CH.title}». ${CH.descr} Трофеи ×1,5.` : ''] }[MODE];
   const keysPc = '<span><kbd>WASD</kbd> бег</span><span><kbd>ЛКМ</kbd> огонь</span><span><kbd>ПКМ</kbd>/<kbd>1</kbd> огненный шар</span><span><kbd>2–4</kbd> магия</span>'
     + (MODE === 'survival' ? '<span><kbd>E</kbd> добыть / открыть</span><span><kbd>B</kbd> стройка</span>' : '') + '<span><kbd>M</kbd> карта</span><span><kbd>Esc</kbd> пауза</span>';
@@ -984,7 +983,7 @@ function render(dt = 0.016) {
     for (const t of S.texts) {
       const k = 1 - t.life / t.max, sc = k < 0.15 ? 0.6 + k / 0.15 * 0.5 : 1.1 - Math.min(0.1, (k - 0.15));
       ctx.globalAlpha = clamp(t.life / t.max * 1.6, 0, 1);
-      ctx.font = `700 ${t.size * sc}px "Russo One", "Manrope", sans-serif`;
+      ctx.font = `700 ${t.size * 1.3 * sc}px "Handjet", "Golos Text", sans-serif`;
       ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,5,20,.9)'; ctx.lineJoin = 'round'; ctx.strokeText(t.text, t.x, t.y); ctx.fillStyle = t.color; ctx.fillText(t.text, t.x, t.y);
     }
     ctx.globalAlpha = 1;
@@ -1066,7 +1065,7 @@ function drawHero() {
 function drawHelper(h) {
   if (h.down > 0) {
     drawSprite(h.key, h.x, h.y, SPRITE_H[h.key] * 0.9, h.flip, 0, 0.4, Math.PI / 2 * 0.55);
-    ctx.font = '700 11px "Russo One", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#c4b5fd'; ctx.fillText(Math.ceil(h.down) + ' с', h.x, h.y - 30);
+    ctx.font = '700 15px "Handjet", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#c4b5fd'; ctx.fillText(Math.ceil(h.down) + ' с', h.x, h.y - 30);
     return;
   }
   const sh = SPRITE_H[h.key], w = walk(h.moving, S.t * (h.key === 'pes' ? 16 : 11) + h.x);
@@ -1369,7 +1368,7 @@ function drawBigMap() {
   g.fillStyle = night ? 'rgba(8,4,24,.42)' : 'rgba(8,4,24,.18)'; g.fillRect(0, 0, mw, mh);
   const X = x => x * kx, Y = y => y * ky;
   const dot = (x, y, r, col, ring) => { g.beginPath(); g.arc(X(x), Y(y), r, 0, Math.PI * 2); g.fillStyle = col; g.fill(); if (ring) { g.strokeStyle = ring; g.lineWidth = 2; g.stroke(); } };
-  const label = (x, y, text, col = '#efe9fb', size = 15) => { g.font = `${size}px "Russo One", sans-serif`; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(8,4,16,.9)'; g.strokeText(text, X(x), Y(y)); g.fillStyle = col; g.fillText(text, X(x), Y(y)); };
+  const label = (x, y, text, col = '#efe9fb', size = 15) => { g.font = `700 ${size * 1.3}px "Handjet", sans-serif`; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(8,4,16,.9)'; g.strokeText(text, X(x), Y(y)); g.fillStyle = col; g.fillText(text, X(x), Y(y)); };
   const diamond = (x, y, r, col) => { g.beginPath(); g.moveTo(X(x), Y(y) - r); g.lineTo(X(x) + r, Y(y)); g.lineTo(X(x), Y(y) + r); g.lineTo(X(x) - r, Y(y)); g.closePath(); g.fillStyle = col; g.fill(); g.strokeStyle = 'rgba(20,10,4,.9)'; g.lineWidth = 1.5; g.stroke(); };
   const mk = Surv.mapMarks();
   if (mk) {

@@ -3,158 +3,133 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Лагерь — Последний костёр</title>
-  <meta name="theme-color" content="#0b0716">
+  <title>Лагерь | Последний костёр</title>
+  <meta name="theme-color" content="#231a22">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
   <link rel="stylesheet" href="/css/fonts.css">
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/settings.css">
 </head>
-<body>
-  <div class="bg-layer"></div>
-  <div class="forest"></div>
-  <canvas id="embers"></canvas>
-
-  <nav class="nav">
-    <a class="brand" href="/game">
-      <span class="brand-mark"><i data-icon="campfire" data-size="24"></i></span>
-      <span class="brand-name">Последний костёр</span>
-    </a>
-    <div class="nav-right">
-      <span class="pill"><i data-icon="trophy" data-size="18"></i><span id="tTrophies">0</span><small>трофеев</small></span>
-      <span class="pill"><i data-icon="wave" data-size="18"></i><span id="tBest">0</span><small>рекорд</small></span>
-      <button class="btn btn-ghost btn-sm" id="musicBtn" title="Музыка"><i data-icon="star" data-size="16"></i> <span id="musicLbl">Музыка</span></button>
-      <button class="btn btn-ghost btn-sm" id="settingsBtn" title="Настройки"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
-      <button class="btn btn-ghost btn-sm" data-install onclick="installApp()" title="Установить приложение"><i data-icon="download" data-size="16"></i></button>
-      <button class="btn btn-ghost btn-sm" id="logoutBtn" title="Выйти"><i data-icon="logout" data-size="16"></i> <span class="lbl">Выйти</span></button>
+<body class="lobby">
+  <header class="bar solid">
+    <h1 class="bar-name">Последний костёр</h1>
+    <nav class="places" id="places" role="tablist" aria-label="Лагерь">
+      <button type="button" role="tab" data-place="fire"><i data-pix="campfire"></i><span>Костёр</span></button>
+      <button type="button" role="tab" data-place="hero"><i data-pix="user"></i><span>Герой</span></button>
+      <button type="button" role="tab" data-place="diary"><i data-pix="book"></i><span>Дневник</span></button>
+      <button type="button" role="tab" data-place="records"><i data-pix="trophy"></i><span>Рекорды</span></button>
+    </nav>
+    <div class="bar-side">
+      <span class="purse" title="Трофеи"><i data-pix="trophy"></i><b id="tTrophies">0</b></span>
+      <button class="tool" id="musicBtn" type="button" aria-label="Музыка"><i data-pix="note"></i></button>
+      <button class="tool" id="settingsBtn" type="button" aria-label="Настройки" title="Настройки"><i data-pix="gear"></i></button>
+      <button class="tool" type="button" data-install onclick="installApp()" aria-label="Установить приложение" title="Установить приложение"><i data-pix="download"></i></button>
+      <button class="tool" id="logoutBtn" type="button" aria-label="Выйти" title="Выйти"><i data-pix="logout"></i></button>
     </div>
-  </nav>
+  </header>
 
-  <div class="camp">
-    <aside class="profile glass">
-      <div class="profile-art"><img id="pArt" alt=""><div class="nm"><b id="pName">—</b><span id="pNick"></span></div></div>
-      <div class="p-user"><span id="pUser"></span><span id="pRole" style="color:var(--violet);font-weight:700"></span></div>
-      <div class="p-bonus"><i data-icon="star" data-size="18"></i><span id="pBonus"></span></div>
-      <div class="p-stats">
-        <div class="p-stat"><div class="k"><i data-icon="wave" data-size="14"></i>Волн</div><div class="v" id="sBest">0</div></div>
-        <div class="p-stat"><div class="k"><i data-icon="moon" data-size="14"></i>Ночей</div><div class="v" id="sNights">0</div></div>
-        <div class="p-stat"><div class="k"><i data-icon="skull" data-size="14"></i>Убито</div><div class="v" id="sKills">0</div></div>
-        <div class="p-stat"><div class="k"><i data-icon="star" data-size="14"></i>Боссов</div><div class="v" id="sBoss">0</div></div>
-        <div class="p-stat"><div class="k"><i data-icon="campfire" data-size="14"></i>Игр</div><div class="v" id="sRuns">0</div></div>
-        <div class="p-stat"><div class="k"><i data-icon="chest" data-size="14"></i>Сундуков</div><div class="v" id="sChests">0</div></div>
+  <main>
+    <section class="place" id="place-fire" role="tabpanel">
+      <div class="scene camp" id="campScene">
+        <canvas aria-hidden="true"></canvas>
+        <button class="me" id="meTag" type="button" title="Сменить героя"><b id="meName"></b><span id="meHero"></span></button>
+        <button class="stoke" id="stoke" type="button"><i data-pix="wood"></i><span>Подбросить дров</span></button>
       </div>
-      <button class="btn btn-ghost" id="changeHero"><i data-icon="users" data-size="18"></i> Сменить героя</button>
-    </aside>
-
-    <main>
-      <section class="modes" id="modes">
-        <div class="mode-card defense">
-          <div class="mc-txt">
-            <div class="kicker">Ночь наступает</div>
-            <h2>Оборона</h2>
-            <p>Заражённые идут волнами со всех сторон, каждая пятая волна — босс. Нанимай отряд, ставь башни и укрепляй лагерь прямо в бою.</p>
-            <div class="mc-actions"><a class="btn btn-gold btn-lg" href="/play"><i data-icon="play" data-size="18"></i> Начать оборону</a><a class="btn btn-ghost btn-sm" href="/play?tutorial=1"><i data-icon="star" data-size="15"></i> Обучение</a></div>
-            <div class="mc-rec"><i data-icon="wave" data-size="15"></i> Рекорд: <b id="recDef">0</b></div>
-          </div>
-          <div class="mc-art"><img src="/img/portrait-monster.png" alt=""></div>
+      <nav class="signpost" aria-label="Начать игру">
+        <a class="plank" href="/play"><b>Оборона</b><span id="recDef">Волны со всех сторон</span></a>
+        <a class="plank left" href="/play?mode=survival"><b>Выживание</b><span id="recSurv">Днём строй, ночью держись</span></a>
+        <a class="plank" href="/play?mode=challenge"><b>Испытание недели</b><span id="chalSign">Загружаю</span></a>
+        <p class="teach">Обучение: <a href="/play?tutorial=1">оборона</a> <a href="/play?mode=survival&amp;tutorial=1">выживание</a></p>
+      </nav>
+      <div class="deck">
+        <div class="wrap today">
+          <section class="daily">
+            <header class="head"><h2>Задания на сегодня</h2><span id="dailyTimer"></span></header>
+            <div id="quests"></div>
+          </section>
+          <section class="chal" id="chal">
+            <header class="head"><h2>Испытание недели</h2><span id="chalTimer"></span></header>
+            <div class="chal-main"><span id="chalIco"></span><div><h3 id="chalTitle">Загружаю</h3><p id="chalDescr"></p></div></div>
+            <p class="chal-my" id="chalMy"></p>
+            <div class="mini-top" id="chalTop"></div>
+            <a class="btn bark" href="/play?mode=challenge">Принять испытание</a>
+          </section>
         </div>
-        <div class="mode-card survival">
-          <div class="mc-txt">
-            <div class="kicker new">Новый режим</div>
-            <h2>Выживание</h2>
-            <p>Огромная карта. Днём руби лес, добывай камень и строй стены, башни и ловушки, ищи сундуки с чертежами. Ночью заражённые идут к костру со всех сторон.</p>
-            <div class="mc-actions"><a class="btn btn-gold btn-lg" href="/play?mode=survival"><i data-icon="play" data-size="18"></i> Начать выживание</a><a class="btn btn-ghost btn-sm" href="/play?mode=survival&amp;tutorial=1"><i data-icon="star" data-size="15"></i> Обучение</a></div>
-            <div class="mc-rec"><i data-icon="campfire" data-size="15"></i> Рекорд: <b id="recSurv">0</b></div>
-          </div>
-          <div class="mc-art"><canvas id="survArt" width="360" height="560"></canvas></div>
-        </div>
-      </section>
-
-      <section class="block">
-        <div class="chal glass" id="chal">
-          <div class="chal-ico" id="chalIco"><i data-icon="shield" data-size="34"></i></div>
-          <div class="chal-body">
-            <div class="chal-k">Испытание недели <span class="chal-timer" id="chalTimer"></span></div>
-            <div class="chal-t" id="chalTitle">Загружаем…</div>
-            <div class="chal-d" id="chalDescr"></div>
-            <div class="chal-meta"><span><i data-icon="trophy" data-size="13"></i> Трофеи ×1,5</span><span id="chalMy"></span></div>
-          </div>
-          <div class="chal-top"><div class="chal-top-h">Лучшие на этой неделе</div><div id="chalTop"></div></div>
-          <a class="btn btn-gold" href="/play?mode=challenge"><i data-icon="shield" data-size="17"></i> Принять испытание</a>
-        </div>
-      </section>
-
-      <section class="block">
-        <div class="block-head">
-          <div><div class="block-title"><i data-icon="clock" data-size="26"></i>Задания дня</div><div class="block-sub">Новые каждый день в полночь по Москве. Выполняй в любом режиме и забирай трофеи.</div></div>
-          <div class="block-sub" id="dailyTimer"></div>
-        </div>
-        <div class="quests" id="quests"></div>
-      </section>
-
-      <section class="block">
-        <div class="block-head">
-          <div><div class="block-title"><i data-icon="star" data-size="26"></i>Достижения <span class="ach-count" id="achCount"></span></div><div class="block-sub">За каждое — трофеи. Открываются прямо во время игры.</div></div>
-        </div>
-        <div class="achs" id="achs"></div>
-      </section>
-
-      <section class="block">
-        <div class="block-head">
-          <div><div class="block-title"><i data-icon="trophy" data-size="26"></i>Арсенал</div><div class="block-sub">Постоянные улучшения за трофеи. Действуют в каждом режиме.</div></div>
-        </div>
-        <div class="perks" id="perks"></div>
-      </section>
-
-      <section class="block">
-        <div class="block-head">
-          <div><div class="block-title"><i data-icon="users" data-size="26"></i>Отряд</div><div class="block-sub">Нанимаются за монеты прямо в бою. Улучшаются до 3 уровня.</div></div>
-        </div>
-        <div class="squad roster" id="squad"></div>
-      </section>
-
-      <section class="block">
-        <div class="block-head">
-          <div><div class="block-title"><i data-icon="skull" data-size="26"></i>Бестиарий</div><div class="block-sub">Характеристики врагов берутся из базы данных.</div></div>
-        </div>
-        <div class="bestiary" id="bestiary"></div>
-      </section>
-
-      <section class="block two-col">
-        <div>
-          <div class="block-head"><div class="block-title"><i data-icon="trophy" data-size="26"></i>Зал славы</div>
-            <div class="lb-tabs" id="lbTabs"><button class="on" data-lb="defense">Оборона</button><button data-lb="survival">Выживание</button><button data-lb="challenge">Испытание</button></div></div>
-          <div class="board glass" id="board"></div>
-        </div>
-        <div>
-          <div class="block-head"><div class="block-title"><i data-icon="clock" data-size="26"></i>Мои игры</div></div>
-          <div class="history glass" id="history"></div>
-        </div>
-      </section>
-    </main>
-  </div>
-
-  <div class="mobile-play"><a class="btn btn-gold" href="/play"><i data-icon="play" data-size="17"></i> Оборона</a><a class="btn btn-gold" href="/play?mode=survival"><i data-icon="play" data-size="17"></i> Выживание</a></div>
-
-  <div class="modal" id="heroModal">
-    <div class="modal-box glass">
-      <h3>Выбери героя</h3>
-      <div class="pick-grid" id="heroPick"></div>
-      <div class="pick-desc" id="heroPickDesc"></div>
-      <div style="display:flex;gap:10px;justify-content:flex-end">
-        <button class="btn btn-ghost" id="heroCancel">Отмена</button>
-        <button class="btn btn-gold" id="heroSave">Играть за него</button>
       </div>
-    </div>
-  </div>
+    </section>
+
+    <section class="place" id="place-hero" role="tabpanel" hidden>
+      <div class="wrap">
+        <div class="card-hero">
+          <img id="pArt" alt="" width="340" height="340">
+          <div class="who">
+            <h2 id="pName"></h2>
+            <p class="role" id="pRole"></p>
+            <p class="bonus" id="pBonus"></p>
+            <dl class="stats" id="stats"></dl>
+          </div>
+          <fieldset class="switcher">
+            <legend>Сменить героя</legend>
+            <div class="pick-grid" id="heroPick"></div>
+            <p class="pick-desc" id="heroPickDesc"></p>
+            <button class="btn fire" id="heroSave" type="button" disabled>Уже выбран</button>
+          </fieldset>
+        </div>
+
+        <section class="block">
+          <header class="head"><h2>Улучшения лагеря</h2><span>Действуют в каждом режиме и появляются у твоего костра</span></header>
+          <div class="perks" id="perks"></div>
+        </section>
+
+        <section class="block">
+          <header class="head"><h2>Кого нанимать</h2><span>За монеты прямо в бою, до 3 уровня</span></header>
+          <div class="squad" id="squad"></div>
+        </section>
+      </div>
+    </section>
+
+    <section class="place" id="place-diary" role="tabpanel" hidden>
+      <div class="wrap">
+        <section>
+          <header class="head"><h2>Последние игры</h2></header>
+          <div class="runs" id="history"></div>
+        </section>
+      </div>
+      <section class="block">
+        <div class="wrap"><header class="head"><h2>Кто приходит ночью</h2><span>Слева те, кто с первой волны, справа самый поздний босс</span></header></div>
+        <div class="march" id="bestiary" role="tablist" aria-label="Враги" tabindex="-1"></div>
+        <div class="wrap foe-info" id="foeInfo" role="tabpanel"></div>
+      </section>
+      <div class="wrap">
+        <section class="block">
+          <header class="head"><h2>Достижения</h2><span id="achCount"></span></header>
+          <div class="achs" id="achs"></div>
+        </section>
+      </div>
+    </section>
+
+    <section class="place" id="place-records" role="tabpanel" hidden>
+      <div class="scene podium" id="podiumScene"><canvas aria-hidden="true"></canvas><div id="podiumTags"></div></div>
+      <div class="deck">
+        <div class="wrap board-wrap">
+          <div class="planks" id="lbTabs" role="tablist" aria-label="Режим">
+            <button class="plank-tab" type="button" role="tab" data-lb="defense" aria-selected="true">Оборона</button>
+            <button class="plank-tab" type="button" role="tab" data-lb="survival" aria-selected="false">Выживание</button>
+            <button class="plank-tab" type="button" role="tab" data-lb="challenge" aria-selected="false">Испытание</button>
+          </div>
+          <div class="board" id="board"></div>
+        </div>
+      </div>
+    </section>
+  </main>
 
   <script src="/js/icons.js"></script>
   <script src="/js/common.js"></script>
   <script src="/js/audio.js"></script>
   <script src="/js/settings.js"></script>
-  <script src="/js/sprites.js"></script>
-  <script src="/js/play-gfx.js"></script>
+  <script src="/js/scene.js"></script>
   <script src="/js/game.js"></script>
 </body>
 </html>
