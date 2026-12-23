@@ -1,9 +1,9 @@
-const CACHE = 'koster-v8';
+const CACHE = 'koster-v9';
 const ASSETS = ['/', '/game', '/play', '/css/fonts.css', '/css/style.css', '/css/play.css', '/css/settings.css',
-  '/js/icons.js', '/js/common.js', '/js/audio.js', '/js/settings.js', '/js/scene.js', '/js/auth.js', '/js/landing.js', '/js/game.js', '/js/play-gfx.js', '/js/play-survival.js', '/js/play-tutorial.js', '/js/play.js',
+  '/js/icons.js', '/js/common.js', '/js/audio.js', '/js/settings.js', '/js/scene.js', '/js/auth.js', '/js/projects.js', '/js/landing.js', '/js/game.js', '/js/play-gfx.js', '/js/play-survival.js', '/js/play-tutorial.js', '/js/play.js',
   '/fonts/handjet-cyrillic.woff2', '/fonts/handjet-latin.woff2', '/fonts/golos-cyrillic.woff2', '/fonts/golos-latin.woff2',
   '/icons/icon.svg', '/icons/icon-192.png',
-  ...['camp', 'crew', 'foes', 'icons', 'soil', 'soil-edge', 'frame', 'post', 'plank', 'plank-l', 'plank-lit', 'plank-lit-l', 'board', 'board-lit'].map(n => `/img/${n}.png`),
+  ...['camp', 'crew', 'foes', 'icons', 'soil', 'soil-edge', 'frame', 'post', 'plank', 'plank-l', 'plank-lit', 'plank-lit-l', 'way', 'way-lit', 'board', 'board-lit'].map(n => `/img/${n}.png`), '/img/steny.jpg', '/img/steny-dark.jpg',
   ...['kirill', 'deni', 'andrey', 'maksim', 'pes', 'monster'].flatMap(k => [`/img/sprite-${k}.png`, `/img/portrait-${k}.png`, `/img/face-${k}.png`])];
 
 self.addEventListener('install', e => {

@@ -78,7 +78,7 @@ const Auth = (() => {
   document.getElementById('sheetClose').addEventListener('click', close);
   document.getElementById('veil').addEventListener('click', close);
   document.addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) open(b.dataset.open, b.dataset.hero); });
-  document.addEventListener('click', e => { if (e.target.closest('.btn, .plank-tab, .pick, .face, .spot')) Sound.play('click'); });
+  document.addEventListener('click', e => { if (e.target.closest('.btn, .plank-tab, .pick, .face, .spot, .way')) Sound.play('click'); });
   tab('register');
   return { open, close, setChars, onEnter: f => leave = f };
 })();
